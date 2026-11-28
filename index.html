@@ -824,7 +824,20 @@ function _salvarPendenciaLocal(ean) {
       fila.push(String(ean));
       localStorage.setItem('pend_offline', JSON.stringify(fila));
     }
-    aviso('⏳ EAN salvo no celular — abre o link Wi-Fi do ERP para sincronizar', false);
+    var erpUrl = localStorage.getItem('erp_wifi_url');
+    if (erpUrl) {
+      // Mostra botão clicável para abrir o ERP e sincronizar automaticamente
+      var msg = document.createElement('div');
+      msg.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1a1a2e;border:1px solid #6c63ff;border-radius:10px;padding:12px 16px;text-align:center;z-index:9999;max-width:90vw';
+      msg.innerHTML = '<div style="color:#a0a0c0;font-size:13px;margin-bottom:8px">⏳ EAN salvo — produto não está no catálogo</div>'
+        + '<a href="' + erpUrl + '" style="display:inline-block;background:#6c63ff;color:#fff;padding:8px 20px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600">Enviar ao ERP agora →</a>';
+      var fechar = function() { if (msg.parentNode) msg.parentNode.removeChild(msg); };
+      msg.addEventListener('click', function(e) { if (e.target.tagName !== 'A') fechar(); });
+      setTimeout(fechar, 15000);
+      document.body.appendChild(msg);
+    } else {
+      aviso('⏳ EAN salvo no celular — abre o link Wi-Fi do ERP para sincronizar', false);
+    }
   } catch (e) {}
 }
 
