@@ -237,6 +237,16 @@ label.secondary{display:block;cursor:pointer}
     <button class="primary grande" onclick="conectarPeloLink()">Conectar</button>
   </div>
   <p class="small" id="cfgEstado"></p>
+
+  <hr style="margin:18px 0;border:none;border-top:1px solid #333">
+  <h4 style="margin:0 0 6px;font-size:14px">📶 Link Wi-Fi do ERP (pendências)</h4>
+  <p class="small" style="margin-bottom:8px">Cole aqui o link do QR code em <strong>Configurações → Wi-Fi local</strong> do ERP. Quando bipar um produto não cadastrado, aparece um botão para enviar ao ERP automaticamente.</p>
+  <input id="cfgErpWifi" class="control" type="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="http://192.168.x.x:PORTA/painel?token=…">
+  <div class="message" id="cfgErpWifiMsg"></div>
+  <div style="margin-top:8px;display:flex;gap:8px">
+    <button class="primary" style="flex:1" onclick="salvarErpWifi()">Salvar link Wi-Fi</button>
+    <button class="secondary" onclick="$('cfgErpWifi').value='';salvarErpWifi()">Limpar</button>
+  </div>
 </div></div>
 
 <!-- Confirmação antes de enviar -->
@@ -310,7 +320,17 @@ if(HOSPEDADO){
 function abrirCfgPainel(){
   $('cfgLink').value=''; $('cfgMsg').className='message';
   $('cfgEstado').textContent=CFG_API?'Conectado a uma planilha. Para trocar, cole um novo link.':'Ainda não conectado.';
+  // Carrega URL Wi-Fi salva
+  try { $('cfgErpWifi').value = localStorage.getItem('erp_wifi_url') || ''; $('cfgErpWifiMsg').className='message'; } catch(e){}
   $('cfgPainel').classList.add('show');
+}
+function salvarErpWifi(){
+  var url = ($('cfgErpWifi').value||'').trim();
+  var m = $('cfgErpWifiMsg');
+  try {
+    if(url){ localStorage.setItem('erp_wifi_url', url); m.textContent='✓ Link Wi-Fi salvo! Aparecerá ao bipar produto não cadastrado.'; m.className='message show ok'; }
+    else   { localStorage.removeItem('erp_wifi_url');  m.textContent='Link removido.'; m.className='message show'; }
+  } catch(e){ m.textContent='Erro ao salvar: '+e.message; m.className='message show err'; }
 }
 function conectarPeloLink(){
   const cfg=lerLink($('cfgLink').value), m=$('cfgMsg');
