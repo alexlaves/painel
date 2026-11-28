@@ -785,6 +785,8 @@ $('eanVenda').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefaul
 $('eanInventario').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();adicionarEan('Inventario');}});
 atualizarRede();
 if(HOSPEDADO&&!CFG_API){ abrirCfgPainel(); } else { carregar(false); }
+// Sincroniza EANs pendentes salvos no celular (modo offline / GitHub Pages) ao abrir em Wi-Fi
+if(window.MODO_WIFI) setTimeout(enviarPendenciasOffline, 2000);
 
 /* ===== Pendências de cadastro ===== */
 function registrarPendencia(ean) {
@@ -822,7 +824,7 @@ function _salvarPendenciaLocal(ean) {
       fila.push(String(ean));
       localStorage.setItem('pend_offline', JSON.stringify(fila));
     }
-    aviso('⏳ Sem conexão com ERP — EAN salvo localmente para envio posterior', false);
+    aviso('⏳ EAN salvo no celular — abre o link Wi-Fi do ERP para sincronizar', false);
   } catch (e) {}
 }
 
