@@ -833,7 +833,26 @@ function registrarPendencia(ean) {
     return;
   }
 
-  // Fallback offline: guarda no localStorage para enviar depois
+  // Modo hospedado (GitHub Pages) com planilha conectada: envia via Google Script
+  if (HOSPEDADO && CFG_API) {
+    var ctrl = new AbortController();
+    setTimeout(function(){ ctrl.abort(); }, 10000);
+    fetch(CFG_API.u, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify({token: CFG_API.t, acao: 'painelPendencia', dados: {ean: String(ean)}}),
+      redirect: 'follow',
+      signal: ctrl.signal
+    }).then(function(r){ return r.json().catch(function(){ return {ok: false}; }); })
+      .then(function(j){
+        if(j.ok) aviso('⏳ Produto não encontrado — EAN registrado nas pendências do ERP', false);
+        else _salvarPendenciaLocal(ean);
+      })
+      .catch(function(){ _salvarPendenciaLocal(ean); });
+    return;
+  }
+
+  // Fallback offline: guarda no localStorage para enviar depois (abre o link Wi-Fi para sincronizar)
   _salvarPendenciaLocal(ean);
 }
 
