@@ -806,7 +806,8 @@ $('eanInventario').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventD
 atualizarRede();
 if(HOSPEDADO&&!CFG_API){ abrirCfgPainel(); } else { carregar(false); }
 // Sincroniza EANs pendentes salvos no celular (modo offline / GitHub Pages) ao abrir em Wi-Fi
-if(window.MODO_WIFI) setTimeout(enviarPendenciasOffline, 2000);
+// Ao abrir com conexão disponível, envia automaticamente os EANs guardados offline
+if(window.MODO_WIFI || (HOSPEDADO && CFG_API)) setTimeout(enviarPendenciasOffline, 2000);
 
 /* ===== Pendências de cadastro ===== */
 function registrarPendencia(ean) {
@@ -863,21 +864,8 @@ function _salvarPendenciaLocal(ean) {
       fila.push(String(ean));
       localStorage.setItem('pend_offline', JSON.stringify(fila));
     }
-    var erpUrl = localStorage.getItem('erp_wifi_url');
-    if (erpUrl) {
-      // Mostra botão clicável para abrir o ERP e sincronizar automaticamente
-      var msg = document.createElement('div');
-      msg.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1a1a2e;border:1px solid #6c63ff;border-radius:10px;padding:12px 16px;text-align:center;z-index:9999;max-width:90vw';
-      msg.innerHTML = '<div style="color:#a0a0c0;font-size:13px;margin-bottom:8px">⏳ EAN salvo — produto não está no catálogo</div>'
-        + '<a href="' + erpUrl + '" style="display:inline-block;background:#6c63ff;color:#fff;padding:8px 20px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600">Enviar ao ERP agora →</a>';
-      var fechar = function() { if (msg.parentNode) msg.parentNode.removeChild(msg); };
-      msg.addEventListener('click', function(e) { if (e.target.tagName !== 'A') fechar(); });
-      setTimeout(fechar, 15000);
-      document.body.appendChild(msg);
-    } else {
-      aviso('⏳ EAN salvo no celular — abre o link Wi-Fi do ERP para sincronizar', false);
-    }
-  } catch (e) {}
+    aviso('⏳ EAN salvo — será enviado ao ERP quando houver conexão', false);
+  } catch(e) {}
 }
 
 function enviarPendenciasOffline() {
@@ -893,16 +881,37 @@ function enviarPendenciasOffline() {
     } catch (e) {}
     return;
   }
-  // Modo WebSocket
-  if (typeof ws === 'undefined' || !ws || ws.readyState !== WebSocket.OPEN) return;
-  try {
-    var fila = JSON.parse(localStorage.getItem('pend_offline') || '[]');
-    if (!fila.length) return;
-    fila.forEach(function(ean) {
-      ws.send(JSON.stringify({ tipo: 'pendencia_ean', ean: ean }));
-    });
-    localStorage.removeItem('pend_offline');
-  } catch (e) {}
+  // Modo WebSocket (app desktop)
+  if (typeof ws !== 'undefined' && ws && ws.readyState === WebSocket.OPEN) {
+    try {
+      var fila = JSON.parse(localStorage.getItem('pend_offline') || '[]');
+      if (!fila.length) return;
+      fila.forEach(function(ean) {
+        ws.send(JSON.stringify({ tipo: 'pendencia_ean', ean: ean }));
+      });
+      localStorage.removeItem('pend_offline');
+    } catch(e) {}
+    return;
+  }
+  // Modo hospedado (GitHub Pages) com planilha conectada: envia via Google Script
+  if (HOSPEDADO && CFG_API) {
+    try {
+      var fila = JSON.parse(localStorage.getItem('pend_offline') || '[]');
+      if (!fila.length) return;
+      fila.forEach(function(ean) {
+        var ctrl = new AbortController();
+        setTimeout(function(){ ctrl.abort(); }, 10000);
+        fetch(CFG_API.u, {
+          method: 'POST',
+          headers: {'Content-Type': 'text/plain;charset=utf-8'},
+          body: JSON.stringify({token: CFG_API.t, acao: 'painelPendencia', dados: {ean: String(ean)}}),
+          redirect: 'follow',
+          signal: ctrl.signal
+        }).catch(function(){});
+      });
+      localStorage.removeItem('pend_offline');
+    } catch(e) {}
+  }
 }
 </script>
 </body></html>
